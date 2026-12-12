@@ -1,0 +1,32 @@
+﻿services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: wiki
+      POSTGRES_USER: wiki
+      POSTGRES_PASSWORD: wiki
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wiki -d wiki"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  crawler:
+    build: .
+    environment:
+      POSTGRES_CONNECTION: Host=postgres;Port=5432;Database=wiki;Username=wiki;Password=wiki
+      CRAWLER_SEED_URL: ${CRAWLER_SEED_URL:-https://en.wikipedia.org/wiki/Elasticsearch}
+      CRAWLER_MAX_DEPTH: ${CRAWLER_MAX_DEPTH:-2}
+      CRAWLER_MAX_PAGES: ${CRAWLER_MAX_PAGES:-100}
+      CRAWLER_DELAY_MS: ${CRAWLER_DELAY_MS:-200}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  pgdata:
